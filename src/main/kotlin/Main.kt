@@ -74,15 +74,19 @@ class GamePanel : JPanel() {
 
     private fun startRecording() {
         if (model.isRecording) return
-        model.startRecording(System.currentTimeMillis())
+        val startTime = System.currentTimeMillis()
+        model.startRecording(startTime)
         repaint()
 
-        Timer(model.recordingDuration.toInt()) {
-            stopRecording()
-        }.apply {
-            isRepeats = false
-            start()
-        }
+        Timer(100) { event ->
+            val elapsed = System.currentTimeMillis() - startTime
+            if (elapsed >= model.recordingDuration) {
+                (event.source as Timer).stop()
+                stopRecording()
+            } else {
+                repaint()
+            }
+        }.start()
     }
 
     private fun stopRecording() {
@@ -137,7 +141,9 @@ class GamePanel : JPanel() {
 
         if (model.isRecording) {
             g.color = Color.RED
-            g.drawString("RECORDING...", 10, height - 20)
+            val elapsed = model.getElapsedRecordingTime(System.currentTimeMillis())
+            val remaining = (model.recordingDuration - elapsed + 999) / 1000
+            g.drawString("RECORDING... $remaining s", 10, height - 20)
         } else if (model.isPlaying) {
             g.color = Color.GREEN
             g.drawString("PLAYING (LOOPING)... Press SPACE to record again", 10, height - 20)
