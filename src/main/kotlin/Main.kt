@@ -73,7 +73,7 @@ class GamePanel : JPanel() {
     }
 
     private fun startRecording() {
-        if (model.isRecording) return
+        if (!model.isRecording) return
         val startTime = System.currentTimeMillis()
         model.startRecording(startTime)
         repaint()
