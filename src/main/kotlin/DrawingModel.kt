@@ -1,13 +1,16 @@
 package com.jetbrains
 
+import java.awt.Color
 import java.awt.Point
 
 class DrawingModel {
-    private val _coloredTiles = mutableSetOf<Point>()
-    val coloredTiles: Set<Point> get() = _coloredTiles
+    data class RecordedAction(val timeOffset: Long, val point: Point, val color: Color)
 
-    private val _recordedActions = mutableListOf<Pair<Long, Point>>()
-    val recordedActions: List<Pair<Long, Point>> get() = _recordedActions
+    private val _coloredTiles = mutableMapOf<Point, Color>()
+    val coloredTiles: Map<Point, Color> get() = _coloredTiles
+
+    private val _recordedActions = mutableListOf<RecordedAction>()
+    val recordedActions: List<RecordedAction> get() = _recordedActions
 
     var isRecording = false
         private set
@@ -53,16 +56,17 @@ class DrawingModel {
 
         _coloredTiles.clear()
         for (action in _recordedActions) {
-            if (action.first <= elapsed) {
-                _coloredTiles.add(action.second)
+            if (action.timeOffset <= elapsed) {
+                _coloredTiles[action.point] = action.color
             }
         }
     }
 
-    fun handlePoint(point: Point, currentTime: Long): Boolean {
-        if (_coloredTiles.add(point)) {
+    fun handlePoint(point: Point, color: Color, currentTime: Long): Boolean {
+        if (_coloredTiles[point] != color) {
+            _coloredTiles[point] = color
             if (isRecording) {
-                _recordedActions.add((currentTime - recordingStartTime) to point)
+                _recordedActions.add(RecordedAction(currentTime - recordingStartTime, point, color))
             }
             return true
         }
