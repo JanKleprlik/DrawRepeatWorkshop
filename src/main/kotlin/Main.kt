@@ -48,6 +48,10 @@ fun main() {
             gamePanel.setDrawMode(GamePanel.DrawMode.EMOJI)
             gamePanel.requestFocusInWindow()
         }
+        gamePanel.onModeChange = { mode ->
+            if (mode == GamePanel.DrawMode.COLOR) colorModeBtn.isSelected = true
+            else emojiModeBtn.isSelected = true
+        }
         modePanel.add(colorModeBtn)
         modePanel.add(emojiModeBtn)
 
@@ -94,6 +98,7 @@ fun main() {
 
 class GamePanel(private val emojiManager: EmojiManager) : JPanel() {
     enum class DrawMode { COLOR, EMOJI }
+    var onModeChange: ((DrawMode) -> Unit)? = null
 
     private val tileSize = 20
     private val rows get() = height / tileSize
@@ -114,6 +119,7 @@ class GamePanel(private val emojiManager: EmojiManager) : JPanel() {
 
     fun setDrawMode(m: DrawMode) {
         mode = m
+        onModeChange?.invoke(m)
         repaint()
     }
 
@@ -141,10 +147,14 @@ class GamePanel(private val emojiManager: EmojiManager) : JPanel() {
             override fun keyPressed(e: KeyEvent) {
                 when (e.keyCode) {
                     KeyEvent.VK_SPACE -> startRecording()
-                    KeyEvent.VK_1 -> setCurrentColor(Color.BLACK)
-                    KeyEvent.VK_2 -> setCurrentColor(Color.RED)
-                    KeyEvent.VK_3 -> setCurrentColor(Color.GREEN)
-                    KeyEvent.VK_4 -> setCurrentColor(Color.BLUE)
+                    KeyEvent.VK_1 -> { setDrawMode(DrawMode.COLOR); setCurrentColor(Color.BLACK) }
+                    KeyEvent.VK_2 -> { setDrawMode(DrawMode.COLOR); setCurrentColor(Color.RED) }
+                    KeyEvent.VK_3 -> { setDrawMode(DrawMode.COLOR); setCurrentColor(Color.GREEN) }
+                    KeyEvent.VK_4 -> { setDrawMode(DrawMode.COLOR); setCurrentColor(Color.BLUE) }
+                    KeyEvent.VK_5 -> { setDrawMode(DrawMode.EMOJI); setCurrentEmoji("smile") }
+                    KeyEvent.VK_6 -> { setDrawMode(DrawMode.EMOJI); setCurrentEmoji("heart") }
+                    KeyEvent.VK_7 -> { setDrawMode(DrawMode.EMOJI); setCurrentEmoji("star") }
+                    KeyEvent.VK_8 -> { setDrawMode(DrawMode.EMOJI); setCurrentEmoji("thumb") }
                 }
             }
         })
