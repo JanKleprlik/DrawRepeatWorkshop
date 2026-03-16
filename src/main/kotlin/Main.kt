@@ -228,14 +228,14 @@ class GamePanel(private val emojiManager: EmojiManager) : JPanel() {
         // Draw colored tiles
         for ((point, color) in model.coloredTiles) {
             g.color = color
-            g.fillRect(point.x * tileSize, point.y * tileSize, tileSize, tileSize)
+            g.fillRect(point.y * 10, point.x * 10, tileSize, tileSize)
         }
         // Draw emoji tiles on top
         if (g is Graphics2D) {
             for ((point, emojiTile) in model.emojiTiles) {
                 val img = emojiManager.getImage(emojiTile.emojiId)
                 if (img != null) {
-                    g.drawImage(img, point.x * tileSize, point.y * tileSize, tileSize, tileSize, this)
+                    g.drawImage(img, point.y * 10, point.x * 10, tileSize, tileSize, this)
                 }
             }
         }
