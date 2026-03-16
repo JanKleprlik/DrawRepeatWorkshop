@@ -1,5 +1,6 @@
 package com.jetbrains
 
+import java.awt.Color
 import java.awt.Point
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,40 +10,41 @@ import kotlin.test.assertTrue
 class DrawingModelTest {
 
     @Test
-    fun `handlePoint should add point to coloredTiles`() {
+    fun `handlePoint should add point to coloredTiles with color`() {
         val model = DrawingModel()
         val p = Point(1, 1)
-        model.handlePoint(p, 1000L)
-        assertTrue(model.coloredTiles.contains(p))
+        model.handlePoint(p, Color.RED, 1000L)
+        assertEquals(Color.RED, model.coloredTiles[p])
     }
 
     @Test
-    fun `handlePoint should record action when recording`() {
+    fun `handlePoint should record action with color when recording`() {
         val model = DrawingModel()
         model.startRecording(1000L)
         val p = Point(2, 2)
-        model.handlePoint(p, 1500L)
+        model.handlePoint(p, Color.BLUE, 1500L)
         
         assertEquals(1, model.recordedActions.size)
-        assertEquals(500L, model.recordedActions[0].first)
-        assertEquals(p, model.recordedActions[0].second)
+        assertEquals(500L, model.recordedActions[0].timeOffset)
+        assertEquals(p, model.recordedActions[0].point)
+        assertEquals(Color.BLUE, model.recordedActions[0].color)
     }
 
     @Test
     fun `handlePoint should not record action when not recording`() {
         val model = DrawingModel()
         val p = Point(3, 3)
-        model.handlePoint(p, 1500L)
+        model.handlePoint(p, Color.GREEN, 1500L)
         
         assertTrue(model.recordedActions.isEmpty())
     }
 
     @Test
-    fun `updatePlayback should show recorded points at the right time`() {
+    fun `updatePlayback should show recorded points at the right time with colors`() {
         val model = DrawingModel()
         model.startRecording(1000L)
-        model.handlePoint(Point(1, 1), 1100L) // offset 100
-        model.handlePoint(Point(2, 2), 1200L) // offset 200
+        model.handlePoint(Point(1, 1), Color.RED, 1100L) // offset 100
+        model.handlePoint(Point(2, 2), Color.BLUE, 1200L) // offset 200
         model.stopRecording()
         
         model.startPlayback(2000L)
@@ -52,12 +54,12 @@ class DrawingModelTest {
         
         model.updatePlayback(2150L) // elapsed 150
         assertEquals(1, model.coloredTiles.size)
-        assertTrue(model.coloredTiles.contains(Point(1, 1)))
+        assertEquals(Color.RED, model.coloredTiles[Point(1, 1)])
         
         model.updatePlayback(2250L) // elapsed 250
         assertEquals(2, model.coloredTiles.size)
-        assertTrue(model.coloredTiles.contains(Point(1, 1)))
-        assertTrue(model.coloredTiles.contains(Point(2, 2)))
+        assertEquals(Color.RED, model.coloredTiles[Point(1, 1)])
+        assertEquals(Color.BLUE, model.coloredTiles[Point(2, 2)])
     }
 
     @Test
@@ -65,7 +67,7 @@ class DrawingModelTest {
         val model = DrawingModel()
         model.recordingDuration = 2000L
         model.startRecording(0L)
-        model.handlePoint(Point(1, 1), 100L)
+        model.handlePoint(Point(1, 1), Color.BLACK, 100L)
         model.stopRecording()
         
         model.startPlayback(1000L)
@@ -75,7 +77,7 @@ class DrawingModelTest {
         
         model.updatePlayback(3100L) // elapsed 2100 -> modulo 2000 is 100
         assertEquals(1, model.coloredTiles.size)
-        assertTrue(model.coloredTiles.contains(Point(1, 1)))
+        assertEquals(Color.BLACK, model.coloredTiles[Point(1, 1)])
     }
 
     @Test
