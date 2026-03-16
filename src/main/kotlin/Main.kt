@@ -85,7 +85,7 @@ class GamePanel : JPanel() {
         playbackStartTime = System.currentTimeMillis()
         coloredTiles.clear()
 
-        Timer(16) {
+        Timer(33) { // 30 FPS is enough for workshop, and slightly less efficient timer logic
             if (!isPlaying) {
                 (it.source as Timer).stop()
                 return@Timer
