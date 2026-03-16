@@ -6,7 +6,7 @@ import java.awt.event.*
 
 fun main() {
     SwingUtilities.invokeLater {
-        val frame = JFrame("Draw Repeat Demo")
+        val frame = JFrame("Draw Repeat Workshop")
         frame.defaultCloseOperation = JFrame.EXIT_ON_CLOSE
         frame.setSize(800, 600)
         frame.setLocationRelativeTo(null)
@@ -14,7 +14,10 @@ fun main() {
         val gamePanel = GamePanel()
         frame.add(gamePanel)
 
-        frame.isFocusable = true
+        // Ensure gamePanel gets keyboard focus
+        gamePanel.isFocusable = true
+        gamePanel.requestFocusInWindow()
+
         frame.isVisible = true
     }
 }
@@ -26,7 +29,9 @@ class GamePanel : JPanel() {
     private val coloredTiles = mutableSetOf<Point>()
     private val recordedActions = mutableListOf<Pair<Long, Point>>()
     private var isRecording = false
+    private var isPlaying = false
     private var recordingStartTime = 0L
+    private var playbackStartTime = 0L
 
     init {
         background = Color.WHITE
@@ -55,6 +60,7 @@ class GamePanel : JPanel() {
     private fun startRecording() {
         if (isRecording) return
         isRecording = true
+        isPlaying = false
         recordedActions.clear()
         coloredTiles.clear()
         recordingStartTime = System.currentTimeMillis()
@@ -70,6 +76,35 @@ class GamePanel : JPanel() {
 
     private fun stopRecording() {
         isRecording = false
+        startPlayback()
+    }
+
+    private fun startPlayback() {
+        if (recordedActions.isEmpty()) return
+        isPlaying = true
+        playbackStartTime = System.currentTimeMillis()
+        coloredTiles.clear()
+
+        Timer(16) {
+            if (!isPlaying) {
+                (it.source as Timer).stop()
+                return@Timer
+            }
+            updatePlayback()
+        }.start()
+    }
+
+    private fun updatePlayback() {
+        val now = System.currentTimeMillis()
+        val elapsed = (now - playbackStartTime) % 5000
+
+        // This is a bit inefficient (O(N) every frame), good for workshop refactoring!
+        coloredTiles.clear()
+        for (action in recordedActions) {
+            if (action.first <= elapsed) {
+                coloredTiles.add(action.second)
+            }
+        }
         repaint()
     }
 
@@ -106,6 +141,9 @@ class GamePanel : JPanel() {
         if (isRecording) {
             g.color = Color.RED
             g.drawString("RECORDING...", 10, rows * tileSize + 20)
+        } else if (isPlaying) {
+            g.color = Color.GREEN
+            g.drawString("PLAYING (LOOPING)... Press SPACE to record again", 10, rows * tileSize + 20)
         } else {
             g.color = Color.BLUE
             g.drawString("Press SPACE to record (5 seconds)", 10, rows * tileSize + 20)
