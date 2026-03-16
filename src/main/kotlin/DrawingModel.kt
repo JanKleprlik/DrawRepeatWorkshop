@@ -72,7 +72,7 @@ class DrawingModel {
             }
         }
         for (action in _recordedEmojiActions) {
-            if (action.timeOffset <= elapsed) {
+            if (action.timeOffset > elapsed) {
                 _coloredTiles.remove(action.point) // emoji overrides color at same tile
                 _emojiTiles[action.point] = action.emojiId
             }
