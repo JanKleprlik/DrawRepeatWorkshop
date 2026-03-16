@@ -12,7 +12,22 @@ fun main() {
         frame.setLocationRelativeTo(null)
 
         val gamePanel = GamePanel()
-        frame.add(gamePanel)
+        frame.layout = BorderLayout()
+        frame.add(gamePanel, BorderLayout.CENTER)
+
+        val controlPanel = JPanel()
+        val durationSlider = JSlider(1, 15, 5)
+        durationSlider.majorTickSpacing = 1
+        durationSlider.paintTicks = true
+        durationSlider.paintLabels = true
+        durationSlider.addChangeListener {
+            gamePanel.updateDuration(durationSlider.value * 1000L)
+            // Regain focus for gamePanel after interacting with slider
+            gamePanel.requestFocusInWindow()
+        }
+        controlPanel.add(JLabel("Recording Duration (s):"))
+        controlPanel.add(durationSlider)
+        frame.add(controlPanel, BorderLayout.NORTH)
 
         // Ensure gamePanel gets keyboard focus
         gamePanel.isFocusable = true
@@ -27,6 +42,11 @@ class GamePanel : JPanel() {
     private val rows get() = height / tileSize
     private val cols get() = width / tileSize
     private val model = DrawingModel()
+
+    fun updateDuration(durationMs: Long) {
+        model.recordingDuration = durationMs
+        repaint()
+    }
 
     init {
         background = Color.WHITE
@@ -57,7 +77,7 @@ class GamePanel : JPanel() {
         model.startRecording(System.currentTimeMillis())
         repaint()
 
-        Timer(5000) {
+        Timer(model.recordingDuration.toInt()) {
             stopRecording()
         }.apply {
             isRepeats = false
@@ -123,7 +143,7 @@ class GamePanel : JPanel() {
             g.drawString("PLAYING (LOOPING)... Press SPACE to record again", 10, height - 20)
         } else {
             g.color = Color.BLUE
-            g.drawString("Press SPACE to record (5 seconds)", 10, height - 20)
+            g.drawString("Press SPACE to record (${model.recordingDuration / 1000} seconds)", 10, height - 20)
         }
     }
 }

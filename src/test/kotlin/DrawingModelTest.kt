@@ -61,8 +61,9 @@ class DrawingModelTest {
     }
 
     @Test
-    fun `updatePlayback should loop after 5 seconds`() {
+    fun `updatePlayback should loop after configured duration`() {
         val model = DrawingModel()
+        model.recordingDuration = 2000L
         model.startRecording(0L)
         model.handlePoint(Point(1, 1), 100L)
         model.stopRecording()
@@ -72,7 +73,7 @@ class DrawingModelTest {
         model.updatePlayback(1050L) // elapsed 50
         assertTrue(model.coloredTiles.isEmpty())
         
-        model.updatePlayback(6100L) // elapsed 5100 -> modulo 5000 is 100
+        model.updatePlayback(3100L) // elapsed 2100 -> modulo 2000 is 100
         assertEquals(1, model.coloredTiles.size)
         assertTrue(model.coloredTiles.contains(Point(1, 1)))
     }
