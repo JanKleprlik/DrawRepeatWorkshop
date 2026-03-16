@@ -16,6 +16,9 @@ fun main() {
         frame.add(gamePanel, BorderLayout.CENTER)
 
         val controlPanel = JPanel()
+        controlPanel.layout = BoxLayout(controlPanel, BoxLayout.Y_AXIS)
+
+        val durationPanel = JPanel()
         val durationSlider = JSlider(1, 10, 5)
         durationSlider.majorTickSpacing = 1
         durationSlider.paintTicks = true
@@ -25,8 +28,25 @@ fun main() {
             // Regain focus for gamePanel after interacting with slider
             gamePanel.requestFocusInWindow()
         }
-        controlPanel.add(JLabel("Recording Duration (s):"))
-        controlPanel.add(durationSlider)
+        durationPanel.add(JLabel("Recording Duration (s):"))
+        durationPanel.add(durationSlider)
+
+        val colorPanel = JPanel()
+        colorPanel.add(JLabel("Select Color:"))
+        val colors = listOf(Color.BLACK, Color.RED, Color.GREEN, Color.BLUE)
+        val colorNames = listOf("Black", "Red", "Green", "Blue")
+        for (i in colors.indices) {
+            val colorBtn = JButton(colorNames[i])
+            colorBtn.foreground = colors[i]
+            colorBtn.addActionListener {
+                gamePanel.setCurrentColor(colors[i])
+                gamePanel.requestFocusInWindow()
+            }
+            colorPanel.add(colorBtn)
+        }
+
+        controlPanel.add(durationPanel)
+        controlPanel.add(colorPanel)
         frame.add(controlPanel, BorderLayout.NORTH)
 
         // Ensure gamePanel gets keyboard focus
@@ -42,6 +62,11 @@ class GamePanel : JPanel() {
     private val rows get() = height / tileSize
     private val cols get() = width / tileSize
     private val model = DrawingModel()
+    private var currentColor = Color.BLACK
+
+    fun setCurrentColor(color: Color) {
+        currentColor = color
+    }
 
     fun updateDuration(durationMs: Long) {
         model.recordingDuration = durationMs
@@ -117,7 +142,7 @@ class GamePanel : JPanel() {
         val row = e.y / tileSize
         if (col in 0 until cols && row in 0 until rows) {
             val point = Point(col, row)
-            if (model.handlePoint(point, System.currentTimeMillis())) {
+            if (model.handlePoint(point, currentColor, System.currentTimeMillis())) {
                 repaint()
             }
         }
@@ -134,9 +159,9 @@ class GamePanel : JPanel() {
             g.drawLine(0, i * tileSize, cols * tileSize, i * tileSize)
         }
 
-        g.color = Color.BLACK
-        for (tile in model.coloredTiles) {
-            g.fillRect(tile.x * tileSize, tile.y * tileSize, tileSize, tileSize)
+        for ((point, color) in model.coloredTiles) {
+            g.color = color
+            g.fillRect(point.x * tileSize, point.y * tileSize, tileSize, tileSize)
         }
 
         if (model.isRecording) {
