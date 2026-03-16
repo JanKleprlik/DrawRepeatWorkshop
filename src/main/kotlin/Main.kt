@@ -24,8 +24,8 @@ fun main() {
 
 class GamePanel : JPanel() {
     private val tileSize = 20
-    private val rows = 20
-    private val cols = 30
+    private val rows get() = height / tileSize
+    private val cols get() = width / tileSize
     private val coloredTiles = mutableSetOf<Point>()
     private val recordedActions = mutableListOf<Pair<Long, Point>>()
     private var isRecording = false
@@ -140,13 +140,13 @@ class GamePanel : JPanel() {
 
         if (isRecording) {
             g.color = Color.RED
-            g.drawString("RECORDING...", 10, rows * tileSize + 20)
+            g.drawString("RECORDING...", 10, height - 20)
         } else if (isPlaying) {
             g.color = Color.GREEN
-            g.drawString("PLAYING (LOOPING)... Press SPACE to record again", 10, rows * tileSize + 20)
+            g.drawString("PLAYING (LOOPING)... Press SPACE to record again", 10, height - 20)
         } else {
             g.color = Color.BLUE
-            g.drawString("Press SPACE to record (5 seconds)", 10, rows * tileSize + 20)
+            g.drawString("Press SPACE to record (5 seconds)", 10, height - 20)
         }
     }
 }
