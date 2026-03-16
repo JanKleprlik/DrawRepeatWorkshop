@@ -77,4 +77,13 @@ class DrawingModelTest {
         assertEquals(1, model.coloredTiles.size)
         assertTrue(model.coloredTiles.contains(Point(1, 1)))
     }
+
+    @Test
+    fun `getElapsedRecordingTime should return correct value when recording`() {
+        val model = DrawingModel()
+        model.startRecording(1000L)
+        assertEquals(500L, model.getElapsedRecordingTime(1500L))
+        model.stopRecording()
+        assertEquals(0L, model.getElapsedRecordingTime(1500L))
+    }
 }

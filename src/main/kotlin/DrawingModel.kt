@@ -42,6 +42,11 @@ class DrawingModel {
         isPlaying = false
     }
 
+    fun getElapsedRecordingTime(currentTime: Long): Long {
+        if (!isRecording) return 0L
+        return currentTime - recordingStartTime
+    }
+
     fun updatePlayback(currentTime: Long) {
         if (!isPlaying) return
         val elapsed = (currentTime - playbackStartTime) % recordingDuration
