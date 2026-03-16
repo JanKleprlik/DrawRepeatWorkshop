@@ -90,8 +90,12 @@ class GamePanel : JPanel() {
 
         addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
-                if (e.keyCode == KeyEvent.VK_SPACE) {
-                    startRecording()
+                when (e.keyCode) {
+                    KeyEvent.VK_SPACE -> startRecording()
+                    KeyEvent.VK_1 -> setCurrentColor(Color.BLACK)
+                    KeyEvent.VK_2 -> setCurrentColor(Color.RED)
+                    KeyEvent.VK_3 -> setCurrentColor(Color.GREEN)
+                    KeyEvent.VK_4 -> setCurrentColor(Color.BLUE)
                 }
             }
         })
