@@ -2,6 +2,7 @@ package com.jetbrains
 
 import javax.swing.*
 import java.awt.*
+import java.awt.event.*
 
 fun main() {
     SwingUtilities.invokeLater {
@@ -13,6 +14,7 @@ fun main() {
         val gamePanel = GamePanel()
         frame.add(gamePanel)
 
+        frame.isFocusable = true
         frame.isVisible = true
     }
 }
@@ -22,27 +24,66 @@ class GamePanel : JPanel() {
     private val rows = 20
     private val cols = 30
     private val coloredTiles = mutableSetOf<Point>()
+    private val recordedActions = mutableListOf<Pair<Long, Point>>()
+    private var isRecording = false
+    private var recordingStartTime = 0L
 
     init {
         background = Color.WHITE
-        addMouseListener(object : java.awt.event.MouseAdapter() {
-            override fun mousePressed(e: java.awt.event.MouseEvent) {
+        isFocusable = true
+
+        addMouseListener(object : MouseAdapter() {
+            override fun mousePressed(e: MouseEvent) {
                 handleMouse(e)
             }
         })
-        addMouseMotionListener(object : java.awt.event.MouseAdapter() {
-            override fun mouseDragged(e: java.awt.event.MouseEvent) {
+        addMouseMotionListener(object : MouseAdapter() {
+            override fun mouseDragged(e: MouseEvent) {
                 handleMouse(e)
+            }
+        })
+
+        addKeyListener(object : KeyAdapter() {
+            override fun keyPressed(e: KeyEvent) {
+                if (e.keyCode == KeyEvent.VK_SPACE) {
+                    startRecording()
+                }
             }
         })
     }
 
-    private fun handleMouse(e: java.awt.event.MouseEvent) {
+    private fun startRecording() {
+        if (isRecording) return
+        isRecording = true
+        recordedActions.clear()
+        coloredTiles.clear()
+        recordingStartTime = System.currentTimeMillis()
+        repaint()
+
+        Timer(5000) {
+            stopRecording()
+        }.apply {
+            isRepeats = false
+            start()
+        }
+    }
+
+    private fun stopRecording() {
+        isRecording = false
+        repaint()
+    }
+
+    private fun handleMouse(e: MouseEvent) {
         val col = e.x / tileSize
         val row = e.y / tileSize
         if (col in 0 until cols && row in 0 until rows) {
-            coloredTiles.add(Point(col, row))
-            repaint()
+            val point = Point(col, row)
+            if (coloredTiles.add(point)) {
+                if (isRecording) {
+                    recordedActions.add((System.currentTimeMillis() - recordingStartTime) to point)
+                }
+                repaint()
+            }
         }
     }
 
@@ -60,6 +101,14 @@ class GamePanel : JPanel() {
         g.color = Color.BLACK
         for (tile in coloredTiles) {
             g.fillRect(tile.x * tileSize, tile.y * tileSize, tileSize, tileSize)
+        }
+
+        if (isRecording) {
+            g.color = Color.RED
+            g.drawString("RECORDING...", 10, rows * tileSize + 20)
+        } else {
+            g.color = Color.BLUE
+            g.drawString("Press SPACE to record (5 seconds)", 10, rows * tileSize + 20)
         }
     }
 }
