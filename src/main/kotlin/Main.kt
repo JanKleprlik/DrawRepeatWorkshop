@@ -16,7 +16,7 @@ fun main() {
         frame.add(gamePanel, BorderLayout.CENTER)
 
         val controlPanel = JPanel()
-        val durationSlider = JSlider(1, 15, 5)
+        val durationSlider = JSlider(1, 10, 5)
         durationSlider.majorTickSpacing = 1
         durationSlider.paintTicks = true
         durationSlider.paintLabels = true
