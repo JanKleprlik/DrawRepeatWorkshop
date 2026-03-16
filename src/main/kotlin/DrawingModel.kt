@@ -14,6 +14,8 @@ class DrawingModel {
     var isPlaying = false
         private set
 
+    var recordingDuration = 5000L
+
     private var recordingStartTime = 0L
     private var playbackStartTime = 0L
 
@@ -42,7 +44,7 @@ class DrawingModel {
 
     fun updatePlayback(currentTime: Long) {
         if (!isPlaying) return
-        val elapsed = (currentTime - playbackStartTime) % 5000
+        val elapsed = (currentTime - playbackStartTime) % recordingDuration
 
         _coloredTiles.clear()
         for (action in _recordedActions) {
