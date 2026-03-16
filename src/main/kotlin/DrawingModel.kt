@@ -2,6 +2,20 @@ package com.jetbrains
 
 import java.awt.Color
 import java.awt.Point
+import java.io.File
+
+class EmojiTile(val emojiId: String) {
+    var data: ByteArray
+
+    init {
+        val baseDir = File(System.getProperty("user.dir"), "generated-emojis")
+        val file = File(baseDir, "$emojiId.png")
+        data = ByteArray(1024 * 1024)
+        if (file.exists()) {
+            data = file.readBytes()
+        }
+    }
+}
 
 class DrawingModel {
     data class RecordedAction(val timeOffset: Long, val point: Point, val color: Color)
@@ -10,8 +24,8 @@ class DrawingModel {
     private val _coloredTiles = mutableMapOf<Point, Color>()
     val coloredTiles: Map<Point, Color> get() = _coloredTiles
 
-    private val _emojiTiles = mutableMapOf<Point, String>() // stores emojiId per tile
-    val emojiTiles: Map<Point, String> get() = _emojiTiles
+    private val _emojiTiles = mutableMapOf<Point, EmojiTile>()
+    val emojiTiles: Map<Point, EmojiTile> get() = _emojiTiles
 
     private val _recordedActions = mutableListOf<RecordedAction>()
     val recordedActions: List<RecordedAction> get() = _recordedActions
@@ -74,7 +88,7 @@ class DrawingModel {
         for (action in _recordedEmojiActions) {
             if (action.timeOffset > elapsed) {
                 _coloredTiles.remove(action.point) // emoji overrides color at same tile
-                _emojiTiles[action.point] = action.emojiId
+                _emojiTiles[action.point] = EmojiTile(action.emojiId)
             }
         }
     }
@@ -94,9 +108,9 @@ class DrawingModel {
 
     fun handleEmoji(point: Point, emojiId: String, currentTime: Long): Boolean {
         val existing = _emojiTiles[point]
-        if (existing != emojiId) {
+        if (existing?.emojiId != emojiId) {
             _coloredTiles.remove(point) // switch from color to emoji on same tile
-            _emojiTiles[point] = emojiId
+            _emojiTiles[point] = EmojiTile(emojiId)
             if (isRecording) {
                 _recordedEmojiActions.add(RecordedEmojiAction(currentTime - recordingStartTime, point, emojiId))
             }

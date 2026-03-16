@@ -222,8 +222,8 @@ class GamePanel(private val emojiManager: EmojiManager) : JPanel() {
         }
         // Draw emoji tiles on top
         if (g is Graphics2D) {
-            for ((point, emojiId) in model.emojiTiles) {
-                val img = emojiManager.getImage(emojiId)
+            for ((point, emojiTile) in model.emojiTiles) {
+                val img = emojiManager.getImage(emojiTile.emojiId)
                 if (img != null) {
                     g.drawImage(img, point.x * tileSize, point.y * tileSize, tileSize, tileSize, this)
                 }

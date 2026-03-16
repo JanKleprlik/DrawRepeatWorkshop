@@ -98,7 +98,7 @@ class DrawingModelTest {
         val emoji = "smile"
         val changed = model.handleEmoji(p, emoji, 1600L)
         assertTrue(changed)
-        assertEquals(emoji, model.emojiTiles[p])
+        assertEquals(emoji, model.emojiTiles[p]?.emojiId)
         assertEquals(1, model.recordedEmojiActions.size)
         assertEquals(600L, model.recordedEmojiActions[0].timeOffset)
         assertEquals(p, model.recordedEmojiActions[0].point)
@@ -121,6 +121,6 @@ class DrawingModelTest {
 
         model.updatePlayback(1151L) // elapsed 151 -> emoji overrides color
         assertTrue(model.coloredTiles[p] == null)
-        assertEquals("smile", model.emojiTiles[p])
+        assertEquals("smile", model.emojiTiles[p]?.emojiId)
     }
 }
