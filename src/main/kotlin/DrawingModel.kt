@@ -5,12 +5,19 @@ import java.awt.Point
 
 class DrawingModel {
     data class RecordedAction(val timeOffset: Long, val point: Point, val color: Color)
+    data class RecordedEmojiAction(val timeOffset: Long, val point: Point, val emojiId: String)
 
     private val _coloredTiles = mutableMapOf<Point, Color>()
     val coloredTiles: Map<Point, Color> get() = _coloredTiles
 
+    private val _emojiTiles = mutableMapOf<Point, String>() // stores emojiId per tile
+    val emojiTiles: Map<Point, String> get() = _emojiTiles
+
     private val _recordedActions = mutableListOf<RecordedAction>()
     val recordedActions: List<RecordedAction> get() = _recordedActions
+
+    private val _recordedEmojiActions = mutableListOf<RecordedEmojiAction>()
+    val recordedEmojiActions: List<RecordedEmojiAction> get() = _recordedEmojiActions
 
     var isRecording = false
         private set
@@ -26,7 +33,9 @@ class DrawingModel {
         isRecording = true
         isPlaying = false
         _recordedActions.clear()
+        _recordedEmojiActions.clear()
         _coloredTiles.clear()
+        _emojiTiles.clear()
         recordingStartTime = currentTime
     }
 
@@ -35,10 +44,11 @@ class DrawingModel {
     }
 
     fun startPlayback(currentTime: Long) {
-        if (_recordedActions.isEmpty()) return
+        if (_recordedActions.isEmpty() && _recordedEmojiActions.isEmpty()) return
         isPlaying = true
         playbackStartTime = currentTime
         _coloredTiles.clear()
+        _emojiTiles.clear()
     }
 
     fun stopPlayback() {
@@ -54,19 +64,41 @@ class DrawingModel {
         if (!isPlaying) return
         val elapsed = (currentTime - playbackStartTime) % recordingDuration
 
-        _coloredTiles.clear()
+        _emojiTiles.clear()
         for (action in _recordedActions) {
             if (action.timeOffset <= elapsed) {
+                _emojiTiles.remove(action.point) // color overrides emoji at same tile
                 _coloredTiles[action.point] = action.color
+            }
+        }
+        for (action in _recordedEmojiActions) {
+            if (action.timeOffset <= elapsed) {
+                _coloredTiles.remove(action.point) // emoji overrides color at same tile
+                _emojiTiles[action.point] = action.emojiId
             }
         }
     }
 
     fun handlePoint(point: Point, color: Color, currentTime: Long): Boolean {
-        if (_coloredTiles[point] != color) {
+        val existing = _coloredTiles[point]
+        if (existing != color) {
+            _emojiTiles.remove(point) // switch from emoji to color on same tile
             _coloredTiles[point] = color
             if (isRecording) {
                 _recordedActions.add(RecordedAction(currentTime - recordingStartTime, point, color))
+            }
+            return true
+        }
+        return false
+    }
+
+    fun handleEmoji(point: Point, emojiId: String, currentTime: Long): Boolean {
+        val existing = _emojiTiles[point]
+        if (existing != emojiId) {
+            _coloredTiles.remove(point) // switch from color to emoji on same tile
+            _emojiTiles[point] = emojiId
+            if (isRecording) {
+                _recordedEmojiActions.add(RecordedEmojiAction(currentTime - recordingStartTime, point, emojiId))
             }
             return true
         }
