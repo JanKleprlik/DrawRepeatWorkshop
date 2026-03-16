@@ -11,7 +11,8 @@ fun main() {
         frame.setSize(800, 600)
         frame.setLocationRelativeTo(null)
 
-        val gamePanel = GamePanel()
+        val emojiManager = EmojiManager()
+        val gamePanel = GamePanel(emojiManager)
         frame.layout = BorderLayout()
         frame.add(gamePanel, BorderLayout.CENTER)
 
@@ -31,6 +32,25 @@ fun main() {
         durationPanel.add(JLabel("Recording Duration (s):"))
         durationPanel.add(durationSlider)
 
+        // Mode selection: Color vs Emoji
+        val modePanel = JPanel()
+        modePanel.add(JLabel("Mode:"))
+        val colorModeBtn = JRadioButton("Color", true)
+        val emojiModeBtn = JRadioButton("Emoji")
+        val modeGroup = ButtonGroup()
+        modeGroup.add(colorModeBtn)
+        modeGroup.add(emojiModeBtn)
+        colorModeBtn.addActionListener {
+            gamePanel.setDrawMode(GamePanel.DrawMode.COLOR)
+            gamePanel.requestFocusInWindow()
+        }
+        emojiModeBtn.addActionListener {
+            gamePanel.setDrawMode(GamePanel.DrawMode.EMOJI)
+            gamePanel.requestFocusInWindow()
+        }
+        modePanel.add(colorModeBtn)
+        modePanel.add(emojiModeBtn)
+
         val colorPanel = JPanel()
         colorPanel.add(JLabel("Select Color:"))
         val colors = listOf(Color.BLACK, Color.RED, Color.GREEN, Color.BLUE)
@@ -45,8 +65,23 @@ fun main() {
             colorPanel.add(colorBtn)
         }
 
+        val emojiPanel = JPanel()
+        emojiPanel.add(JLabel("Select Emoji:"))
+        for (e in emojiManager.available()) {
+            val icon = ImageIcon(emojiManager.getImage(e.id)?.getScaledInstance(24, 24, Image.SCALE_SMOOTH))
+            val btn = JButton(icon)
+            btn.toolTipText = e.displayName
+            btn.addActionListener {
+                gamePanel.setCurrentEmoji(e.id)
+                gamePanel.requestFocusInWindow()
+            }
+            emojiPanel.add(btn)
+        }
+
         controlPanel.add(durationPanel)
+        controlPanel.add(modePanel)
         controlPanel.add(colorPanel)
+        controlPanel.add(emojiPanel)
         frame.add(controlPanel, BorderLayout.NORTH)
 
         // Ensure gamePanel gets keyboard focus
@@ -57,15 +92,29 @@ fun main() {
     }
 }
 
-class GamePanel : JPanel() {
+class GamePanel(private val emojiManager: EmojiManager) : JPanel() {
+    enum class DrawMode { COLOR, EMOJI }
+
     private val tileSize = 20
     private val rows get() = height / tileSize
     private val cols get() = width / tileSize
     private val model = DrawingModel()
+
+    private var mode: DrawMode = DrawMode.COLOR
     private var currentColor = Color.BLACK
+    private var currentEmojiId: String = "smile"
 
     fun setCurrentColor(color: Color) {
         currentColor = color
+    }
+
+    fun setCurrentEmoji(emojiId: String) {
+        currentEmojiId = emojiId
+    }
+
+    fun setDrawMode(m: DrawMode) {
+        mode = m
+        repaint()
     }
 
     fun updateDuration(durationMs: Long) {
@@ -146,9 +195,12 @@ class GamePanel : JPanel() {
         val row = e.y / tileSize
         if (col in 0 until cols && row in 0 until rows) {
             val point = Point(col, row)
-            if (model.handlePoint(point, currentColor, System.currentTimeMillis())) {
-                repaint()
+            val changed = if (mode == DrawMode.COLOR) {
+                model.handlePoint(point, currentColor, System.currentTimeMillis())
+            } else {
+                model.handleEmoji(point, currentEmojiId, System.currentTimeMillis())
             }
+            if (changed) repaint()
         }
     }
 
@@ -163,9 +215,19 @@ class GamePanel : JPanel() {
             g.drawLine(0, i * tileSize, cols * tileSize, i * tileSize)
         }
 
+        // Draw colored tiles
         for ((point, color) in model.coloredTiles) {
             g.color = color
             g.fillRect(point.x * tileSize, point.y * tileSize, tileSize, tileSize)
+        }
+        // Draw emoji tiles on top
+        if (g is Graphics2D) {
+            for ((point, emojiId) in model.emojiTiles) {
+                val img = emojiManager.getImage(emojiId)
+                if (img != null) {
+                    g.drawImage(img, point.x * tileSize, point.y * tileSize, tileSize, tileSize, this)
+                }
+            }
         }
 
         if (model.isRecording) {
