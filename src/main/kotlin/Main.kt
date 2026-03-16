@@ -26,12 +26,7 @@ class GamePanel : JPanel() {
     private val tileSize = 20
     private val rows get() = height / tileSize
     private val cols get() = width / tileSize
-    private val coloredTiles = mutableSetOf<Point>()
-    private val recordedActions = mutableListOf<Pair<Long, Point>>()
-    private var isRecording = false
-    private var isPlaying = false
-    private var recordingStartTime = 0L
-    private var playbackStartTime = 0L
+    private val model = DrawingModel()
 
     init {
         background = Color.WHITE
@@ -58,12 +53,8 @@ class GamePanel : JPanel() {
     }
 
     private fun startRecording() {
-        if (isRecording) return
-        isRecording = true
-        isPlaying = false
-        recordedActions.clear()
-        coloredTiles.clear()
-        recordingStartTime = System.currentTimeMillis()
+        if (model.isRecording) return
+        model.startRecording(System.currentTimeMillis())
         repaint()
 
         Timer(5000) {
@@ -75,18 +66,16 @@ class GamePanel : JPanel() {
     }
 
     private fun stopRecording() {
-        isRecording = false
+        model.stopRecording()
         startPlayback()
     }
 
     private fun startPlayback() {
-        if (recordedActions.isEmpty()) return
-        isPlaying = true
-        playbackStartTime = System.currentTimeMillis()
-        coloredTiles.clear()
+        model.startPlayback(System.currentTimeMillis())
+        if (!model.isPlaying) return
 
         Timer(33) { // 30 FPS is enough for workshop, and slightly less efficient timer logic
-            if (!isPlaying) {
+            if (!model.isPlaying) {
                 (it.source as Timer).stop()
                 return@Timer
             }
@@ -95,16 +84,7 @@ class GamePanel : JPanel() {
     }
 
     private fun updatePlayback() {
-        val now = System.currentTimeMillis()
-        val elapsed = (now - playbackStartTime) % 5000
-
-        // This is a bit inefficient (O(N) every frame), good for workshop refactoring!
-        coloredTiles.clear()
-        for (action in recordedActions) {
-            if (action.first <= elapsed) {
-                coloredTiles.add(action.second)
-            }
-        }
+        model.updatePlayback(System.currentTimeMillis())
         repaint()
     }
 
@@ -113,10 +93,7 @@ class GamePanel : JPanel() {
         val row = e.y / tileSize
         if (col in 0 until cols && row in 0 until rows) {
             val point = Point(col, row)
-            if (coloredTiles.add(point)) {
-                if (isRecording) {
-                    recordedActions.add((System.currentTimeMillis() - recordingStartTime) to point)
-                }
+            if (model.handlePoint(point, System.currentTimeMillis())) {
                 repaint()
             }
         }
@@ -134,14 +111,14 @@ class GamePanel : JPanel() {
         }
 
         g.color = Color.BLACK
-        for (tile in coloredTiles) {
+        for (tile in model.coloredTiles) {
             g.fillRect(tile.x * tileSize, tile.y * tileSize, tileSize, tileSize)
         }
 
-        if (isRecording) {
+        if (model.isRecording) {
             g.color = Color.RED
             g.drawString("RECORDING...", 10, height - 20)
-        } else if (isPlaying) {
+        } else if (model.isPlaying) {
             g.color = Color.GREEN
             g.drawString("PLAYING (LOOPING)... Press SPACE to record again", 10, height - 20)
         } else {
